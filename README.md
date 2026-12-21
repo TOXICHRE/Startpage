@@ -1,6 +1,7 @@
 # Startpage
 
 A single-file, zero-dependency, fully customizable mobile startpage designed for Vivaldi on Android (also works on desktop). OLED pitch-black (`#000000`) background, crisp white text, and a completely free-form draggable/resizable widget canvas.
+
 ## Preview
 
 <p align="center">
