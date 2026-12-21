@@ -5,8 +5,8 @@ A single-file, zero-dependency, fully customizable mobile startpage designed for
 ## Preview
 
 <p align="center">
-  <img width="250" alt="Startpage Preview 1" src="https://github.com" />
-  <img width="250" alt="Startpage Preview 2" src="https://github.com" />
+  <img width="250" alt="Startpage Home" src="https://github.com/user-attachments/assets/83e22e5e-9192-4159-9298-80c67f44a3dd" />
+  <img width="250" alt="Startpage Customize Menu" src="https://github.com/user-attachments/assets/b1826c80-e067-4629-b22d-83ce3b34e079" />
 </p>
 
 ## Features
