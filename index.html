@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>Startpage — Full Custom</title>
+<link rel="preconnect" href="https://en.wikiquote.org" crossorigin>
+<link rel="preconnect" href="https://quoteslate.vercel.app" crossorigin>
 <style>
 :root{
   --text:#ffffff;
   --font:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;
   --widget-bg:rgba(0,0,0,0);
   --widget-radius:14px;
-  --widget-blur:0px;
   --overlay-dim:0.55;
   color-scheme:dark;
 }
@@ -29,8 +30,9 @@ option{background:#0a0a0a;color:#fff}
 #bgLayer{position:fixed;inset:0;z-index:0;background-size:cover;background-position:center;background-repeat:no-repeat;transition:filter .2s,background-image .4s}
 #bgOverlay{position:fixed;inset:0;z-index:0;pointer-events:none;transition:background .2s}
 #canvas{position:fixed;inset:0;z-index:1}
-.widget{position:absolute;display:flex;flex-direction:column;background:var(--widget-bg);border-radius:var(--widget-radius);backdrop-filter:blur(var(--widget-blur));-webkit-backdrop-filter:blur(var(--widget-blur));color:var(--text);max-width:calc(100vw - 8px);max-height:calc(100dvh - 8px);transition:background .15s,box-shadow .15s,outline .15s;will-change:left,top,width,height;touch-action:manipulation}
-.widget.dragging{z-index:9999;transition:none}
+.widget{position:absolute;display:flex;flex-direction:column;background:var(--widget-bg);border-radius:var(--widget-radius);backdrop-filter:var(--widget-filter,none);-webkit-backdrop-filter:var(--widget-filter,none);color:var(--text);max-width:calc(100vw - 8px);max-height:calc(100dvh - 8px);transition:background .15s,box-shadow .15s,outline .15s;touch-action:manipulation}
+input,textarea{user-select:text;-webkit-user-select:text}
+.widget.dragging{will-change:left,top,width,height;z-index:9999;transition:none}
 .widget-badge{display:none;position:absolute;top:0;left:0;width:32px;height:24px;align-items:center;justify-content:center;color:#fff;font-size:11px;letter-spacing:-1px;background:rgba(0,0,0,.55);border-radius:0 0 10px 0;z-index:3;pointer-events:none}
 .widget-resize{display:none;position:absolute;bottom:0;right:0;width:28px;height:28px;align-items:center;justify-content:center;color:rgba(255,255,255,.7);background:rgba(0,0,0,.55);border-radius:10px 0 0 0;z-index:3;cursor:nwse-resize;touch-action:none}
 .widget-resize::after{content:'';width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor}
@@ -63,6 +65,12 @@ option{background:#0a0a0a;color:#fff}
 .quote-text{font-style:italic;line-height:1.45;transition:opacity .25s;color:#f0f0f0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .quote-author{color:rgba(255,255,255,.65);text-transform:uppercase;letter-spacing:1.2px;transition:opacity .25s;font-size:.72em}
 .quote-fade{opacity:0!important}
+.quote-inner{justify-content:safe center}
+.quote-wait{opacity:.45}
+.quote-meta{display:flex;align-items:center;justify-content:center;gap:4px;max-width:100%}
+.quote-meta .quote-author{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:4px}
+.q-btn{background:none;border:0;color:rgba(255,255,255,.45);font-size:14px;line-height:1;padding:3px 6px;cursor:pointer;flex-shrink:0}
+.q-btn:active{color:#fff}
 .notes-area{width:100%;height:100%;background:transparent;border:none;outline:none;color:#fff;font-family:inherit;font-size:15px;resize:none;padding:6px;line-height:1.4;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .notes-area::placeholder{color:#8a8a8a}
 .todo-add{display:flex;gap:6px;margin-bottom:6px}
@@ -262,8 +270,8 @@ details.setting-section[open] summary::after{transform:rotate(180deg)}
         <div class="setting-row" id="quoteSourceRow">
           <label>Source</label>
           <select id="quoteSource">
-            <option value="quotable">Quotable — quotable.io</option>
-            <option value="zenquotes">ZenQuotes — zenquotes.io</option>
+            <option value="wikiquote">Wikiquote (Unlimited)</option>
+            <option value="quoteslate">QuoteSlate — quoteslate.vercel.app</option>
             <option value="stoic">Stoic Quotes — stoic-quotes.com</option>
             <option value="custom">Custom URL</option>
           </select>
@@ -274,10 +282,10 @@ details.setting-section[open] summary::after{transform:rotate(180deg)}
         </div>
         <div class="setting-row" id="quoteTestRow">
           <button class="btn small" id="quoteTestBtn">🔃 Test fetch</button>
-          <span id="quoteTestResult" style="font-size:.75rem;color:#aaa;flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+          <span id="quoteTestResult" style="font-size:.75rem;color:#aaa;flex:1;min-width:0;text-align:right"></span>
         </div>
         <div class="setting-row">
-          <span class="quote-fetch-note">Auto‑fetch pulls a fresh quote from the chosen API on each rotation. If the request fails (CORS/network), the local quote list below is used instead. Use “Test fetch” to verify the source works from your browser.</span>
+          <span class="quote-fetch-note">If a source fails, QuoteSlate is tried, then your local list. Tap a quote to copy it, ☆ to save it, ↻ for a new one.</span>
         </div>
         <div class="add-form">
           <input type="text" id="quoteTextInput" placeholder="Quote text">
@@ -285,7 +293,8 @@ details.setting-section[open] summary::after{transform:rotate(180deg)}
           <button class="btn small" id="quoteAddBtn">+ Add Quote</button>
         </div>
         <div class="item-list" id="quotesList"></div>
-        <div class="setting-row" style="margin-top:10px"><label>Font size</label><input type="range" id="quoteFontSize" min="11" max="24" step="1"><span class="range-val" id="quoteFontSizeVal"></span></div>
+        <div class="setting-row" style="margin-top:10px"><label>Max length</label><input type="range" id="quoteMaxLen" min="60" max="220" step="10"><span class="range-val" id="quoteMaxLenVal"></span></div>
+        <div class="setting-row"><label>Font size</label><input type="range" id="quoteFontSize" min="11" max="24" step="1"><span class="range-val" id="quoteFontSizeVal"></span></div>
         <div class="setting-row"><label>Auto‑rotate</label><label class="switch"><input type="checkbox" id="quoteAutoRotate"><span class="track"></span></label></div>
         <div class="setting-row"><label>Interval (s)</label><input type="range" id="quoteInterval" min="5" max="120" step="5"><span class="range-val" id="quoteIntervalVal"></span></div>
         <div class="setting-row"><label>Shuffle</label><label class="switch"><input type="checkbox" id="quoteShuffle"><span class="track"></span></label></div>
@@ -391,7 +400,7 @@ const DEFAULT_CONFIG = {
     search:{enabled:true,x:null,y:null,width:null,height:74,fontSize:16,placeholder:'huh',engine:'google',customUrl:''},
     links:{enabled:true,x:null,y:null,width:null,height:110,iconSize:44,gap:10,columns:'auto'},
     bookmarks:{enabled:true,x:null,y:null,width:null,height:160,fontSize:14},
-    quote:{enabled:true,x:null,y:null,width:null,height:86,fontSize:14,autoRotate:true,interval:15,shuffle:true,autoFetch:false,source:'quotable',customUrl:''},
+    quote:{enabled:true,x:null,y:null,width:null,height:86,fontSize:14,autoRotate:true,interval:15,shuffle:true,autoFetch:false,source:'wikiquote',customUrl:'',maxLength:180},
     notes:{enabled:false,x:null,y:null,width:null,height:140,fontSize:15,placeholder:'Write something...'},
     todo:{enabled:false,x:null,y:null,width:null,height:160,fontSize:14},
     html:{enabled:false,x:null,y:null,width:null,height:140,content:''},
@@ -453,20 +462,16 @@ const DEFAULT_POS = {
 };
 
 const QUOTE_SOURCES = {
-  quotable: 'https://api.quotable.io/random',
-  zenquotes: 'https://zenquotes.io/api/random',
+  quoteslate: 'https://quoteslate.vercel.app/api/quotes/random',
   stoic: 'https://stoic-quotes.com/api/quote'
 };
 
 let config = loadConfig();
 let zCounter = 10;
-let quoteIndex = 0;
+let quoteIndex = -1;
 let quoteTimer = null;
-let clockTimer = null;
-let worldClockTimer = null;
-let countdownTimer = null;
 let activeEditWidget = null;
-let quoteBusy = false;
+let heldQuote = null, curQuote = null, quoteSeq = 0, quoteQueue = null, testCtrl = null, fadeTimer;
 
 function loadConfig(){
   try{
@@ -475,8 +480,12 @@ function loadConfig(){
     const parsed = JSON.parse(raw);
     const merged = structuredClone(DEFAULT_CONFIG);
     deepMerge(merged, parsed);
+    migrate(merged);
     return merged;
   }catch(e){ console.warn('loadConfig failed', e); return structuredClone(DEFAULT_CONFIG); }
+}
+function migrate(c){
+  if(/^(quotable|zenquotes)$/.test(c.widgets.quote.source)) c.widgets.quote.source = 'wikiquote';
 }
 function deepMerge(t, s){
   for(const k in s){
@@ -513,12 +522,13 @@ function applyGlobalStyles(){
   root.style.setProperty('--font', FONT_STACKS[g.fontFamily] || FONT_STACKS.system);
   root.style.setProperty('--widget-bg', `rgba(0,0,0,${g.widgetBgOpacity})`);
   root.style.setProperty('--widget-radius', g.widgetRadius + 'px');
-  root.style.setProperty('--widget-blur', g.widgetBlur + 'px');
+  root.style.setProperty('--widget-filter', g.widgetBlur > 0 ? `blur(${g.widgetBlur}px)` : 'none');
 }
 function applyBackground(){
   const bg = $('#bgLayer'), ov = $('#bgOverlay');
   bg.style.backgroundImage = config.background.image ? `url("${config.background.image}")` : 'none';
-  bg.style.filter = `blur(${config.background.blur}px) brightness(${config.background.brightness})`;
+  const {blur, brightness} = config.background;
+  bg.style.filter = blur || brightness !== 1 ? `blur(${blur}px) brightness(${brightness})` : 'none';
   ov.style.background = `linear-gradient(to bottom, rgba(0,0,0,.25) 0%, rgba(0,0,0,${config.background.dim}) 45%, rgba(0,0,0,.9) 100%)`;
 }
 
@@ -536,9 +546,6 @@ function createWidgets(){
     initLongPress(w, key);
     initEditInteractions(w, key);
   });
-  canvas.addEventListener('pointerdown', e => {
-    if(e.target === canvas && document.body.classList.contains('edit-active')) exitEditMode();
-  });
 }
 
 function initLongPress(widget, key){
@@ -547,6 +554,7 @@ function initLongPress(widget, key){
     if(!config.global.longPressEdit) return;
     if(widget.classList.contains('edit-mode')) return;
     if(e.button !== undefined && e.button !== 0) return;
+    if(e.target === document.activeElement && e.target.matches('input,textarea')) return; // keep long-press paste
     startX = e.clientX; startY = e.clientY;
     lastX = e.clientX; lastY = e.clientY;
     cancelled = false;
@@ -737,14 +745,18 @@ function populateSearch(){
   const inp = $('#searchInput');
   inp.placeholder = config.widgets.search.placeholder || 'huh';
   inp.addEventListener('keydown', e => {
-    if(e.key === 'Enter'){ e.preventDefault(); doSearch(inp.value); inp.value = ''; }
+    if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); doSearch(inp.value); inp.value = ''; }
   });
 }
 function populateLinks(){ $('#content-links').innerHTML = '<div class="links-grid" id="linksGrid"></div>'; renderLinks(); }
 function populateBookmarks(){ $('#content-bookmarks').innerHTML = '<div class="bookmarks-list" id="bookmarksList"></div>'; renderBookmarks(); }
 function populateQuote(){
-  $('#content-quote').innerHTML = '<div class="quote-inner" id="quoteInner"><div class="quote-text" id="quoteText"></div><div class="quote-author" id="quoteAuthor"></div></div>';
-  $('#quoteInner').addEventListener('click', nextQuote);
+  $('#content-quote').innerHTML = '<div class="quote-inner" id="quoteInner"><div class="quote-text" id="quoteText" title="Tap to copy"></div><div class="quote-meta"><div class="quote-author" id="quoteAuthor"></div><button class="q-btn" id="quoteSave" title="Save to local list" aria-label="Save quote">☆</button><button class="q-btn" id="quoteNext" title="New quote" aria-label="New quote">↻</button></div></div>';
+  $('#quoteInner').addEventListener('click', e => {
+    if(e.target.id === 'quoteText') return copyQuote();
+    if(e.target.id === 'quoteSave') return saveCurrentQuote();
+    nextQuote(); startQuoteTimer();
+  });
   renderQuote();
 }
 function populateNotes(){
@@ -821,37 +833,28 @@ function renderWorldClock(){
     const row = document.createElement('div');
     row.className = 'wc-row';
     let time = '--:--';
-    try{ time = new Intl.DateTimeFormat('en-GB', {timeZone: tz, hour:'2-digit', minute:'2-digit', hour12:false}).format(new Date()); }catch(e){}
+    try{ time = fmt({timeZone: tz, hour:'2-digit', minute:'2-digit', hour12:false}).format(new Date()); }catch(e){}
     const label = tz.split('/').pop().replace(/_/g,' ');
     row.innerHTML = `<span class="wc-zone">${esc(label)}</span><span class="wc-time">${time}</span>`;
     list.appendChild(row);
   });
 }
+let battery = null;
+function updateBattery(){
+  const el = $('#batteryDisplay');
+  if(!el) return;
+  if(!battery){ el.textContent = navigator.getBattery ? '—' : 'Battery N/A'; return; }
+  const c = config.widgets.battery;
+  const txt = (c.showPercent ? Math.round(battery.level * 100) + '%' : '') + (c.showCharging && battery.charging ? ' ⚡' : '');
+  el.textContent = txt || 'Battery';
+}
 function populateBattery(){
-  $('#content-battery').innerHTML = '<div class="battery-display" id="batteryDisplay">—</div>';
-  if(navigator.getBattery){
-    navigator.getBattery().then(bat => {
-      const update = () => {
-        const el = $('#batteryDisplay');
-        if(!el) return;
-        const c = config.widgets.battery;
-        let txt = '';
-        if(c.showPercent) txt += Math.round(bat.level * 100) + '%';
-        if(c.showCharging && bat.charging) txt += ' ⚡';
-        if(!txt) txt = 'Battery';
-        el.textContent = txt;
-      };
-      update();
-      bat.addEventListener('levelchange', update);
-      bat.addEventListener('chargingchange', update);
-    }).catch(() => {});
-  }else{ $('#batteryDisplay').textContent = 'Battery N/A'; }
+  $('#content-battery').innerHTML = '<div class="battery-display" id="batteryDisplay"></div>';
+  updateBattery();
 }
 function populateCountdown(){
   $('#content-countdown').innerHTML = '<div class="countdown-display" id="countdownDisplay"></div>';
   updateCountdown();
-  if(countdownTimer) clearInterval(countdownTimer);
-  countdownTimer = setInterval(updateCountdown, 1000);
 }
 function updateCountdown(){
   const el = $('#countdownDisplay');
@@ -870,7 +873,7 @@ function populatePhoto(){
   $('#content-photo').innerHTML = '<div class="photo-display" id="photoDisplay"></div>';
   const display = $('#photoDisplay');
   const img = config.widgets.photo.image;
-  if(img) display.innerHTML = `<img src="${img}" alt="" style="object-fit:${config.widgets.photo.fit}">`;
+  if(img){ const el = new Image(); el.alt = ''; el.src = img; el.style.objectFit = config.widgets.photo.fit; display.appendChild(el); }
   else display.innerHTML = '<div class="photo-placeholder">No image</div>';
 }
 
@@ -897,8 +900,8 @@ function applyWidgetStyles(key){
   if(key === 'bookmarks'){ const list = $('#bookmarksList'); if(list) list.style.fontSize = c.fontSize + 'px'; }
   if(key === 'quote'){
     const txt = $('#quoteText'), auth = $('#quoteAuthor');
-    if(txt) txt.style.fontSize = c.fontSize + 'px';
     if(auth) auth.style.fontSize = (c.fontSize * 0.72) + 'px';
+    if(txt) fitQuote();
   }
   if(key === 'notes'){ const ta = $('#notesArea'); if(ta){ ta.style.fontSize = c.fontSize + 'px'; ta.placeholder = c.placeholder || 'Write something...'; } }
   if(key === 'todo'){ const el = $('#content-todo'); if(el) el.style.fontSize = c.fontSize + 'px'; }
@@ -913,6 +916,16 @@ function applyWidgetStyles(key){
 }
 function applyWidgetStylesAll(){ WIDGET_KEYS.forEach(applyWidgetStyles); }
 
+const formatters = {};
+function fmt(o){ const k = JSON.stringify(o); return formatters[k] || (formatters[k] = new Intl.DateTimeFormat('en-GB', o)); }
+function setText(el, t){ if(el.textContent !== t) el.textContent = t; }
+let lastMinute = -1;
+function tick(){
+  if(document.hidden) return;
+  updateClock(); updateDate(); updateGreeting(); updateCountdown();
+  const m = new Date().getMinutes();
+  if(m !== lastMinute){ lastMinute = m; renderWorldClock(); }
+}
 function getTimezone(){ const tz = config.widgets.clock.timezone; return tz === 'auto' ? undefined : tz; }
 function updateClock(){
   const el = $('#clockDisplay');
@@ -922,7 +935,7 @@ function updateClock(){
   try{
     const opts = { timeZone: getTimezone(), hour:'2-digit', minute:'2-digit', hour12: !!c.format12 };
     if(c.showSeconds) opts.second = '2-digit';
-    el.textContent = new Intl.DateTimeFormat('en-GB', opts).format(now);
+    setText(el, fmt(opts).format(now));
   }catch(e){ el.textContent = now.toLocaleTimeString(); }
 }
 function updateDate(){
@@ -935,7 +948,7 @@ function updateDate(){
     else if(d.format === 'mdy') opts = {timeZone:tz, month:'2-digit', day:'2-digit', year:'numeric'};
     else if(d.format === 'short') opts = {timeZone:tz, day:'numeric', month:'short', year:'numeric'};
     else opts = {timeZone:tz, weekday:'long', day:'numeric', month:'long'};
-    el.textContent = new Intl.DateTimeFormat('en-GB', opts).format(now);
+    setText(el, fmt(opts).format(now));
   }catch(e){ el.textContent = now.toDateString(); }
 }
 
@@ -1012,122 +1025,223 @@ function renderBookmarks(){
 }
 
 /* ============ QUOTES ============ */
-function renderQuote(){
-  const txt = $('#quoteText'), auth = $('#quoteAuthor');
-  if(!txt || !auth) return;
-  const qs = config.quotes;
-  if(!qs || qs.length === 0){
-    txt.textContent = '"Waste no more time arguing what a good man should be. Be one."';
-    auth.textContent = '— Marcus Aurelius';
-    return;
+// No "exintro" here: MediaWiki treats any boolean parameter that is present (even =false) as true.
+const WIKI_URL = 'https://en.wikiquote.org/w/api.php?action=query&format=json&origin=*&generator=random&grnnamespace=0&grnlimit=1&prop=extracts%7Ccategories&explaintext=true&cllimit=max';
+const BAD_SECTION = /^(about\b|(quotes?|quotations?)\b.*\babout\b|(see also|external links|references|cast|notes|sources|bibliography|taglines?)$)|misattributed|disputed/i;
+const NOISE = /https?:|www\.|see also|external links|references|^cast\b|\[\d|\b(1[5-9]|20)\d\d\b|\bpp?\.\s*\d|\b(ISBN|Ch\.|Vol\.|Chapter|as quoted|quoted in|reported in|translat\w+|retrieved|edition)\b|^(variant|source|note|interview|speech|letter|address|remarks)\b/i;
+const RECENT_KEY = 'startpage_recent_authors', NEXT_KEY = 'startpage_next_quote';
+
+function readStore(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
+function writeStore(k,v){ try{ v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k); }catch(e){} }
+const recentAuthors = () => { const r = readStore(RECENT_KEY); return Array.isArray(r) ? r : []; };
+const isRepeat = a => a !== 'Unknown' && recentAuthors().includes(a);
+function rememberAuthor(a){ writeStore(RECENT_KEY, [a, ...recentAuthors().filter(x => x !== a)].slice(0,10)); }
+const quoteKey = () => { const w = config.widgets.quote; return [w.source, w.customUrl, w.maxLength].join('|'); };
+
+function parseWikiquote(data, max){
+  const page = Object.values(data?.query?.pages || {})[0];
+  if(!page?.extract) return null;
+  // People only: on theme and film pages the title is not who said the line
+  if(!(page.categories || []).some(c => /\b(births|deaths)\b|living people|dead people/i.test(c.title))) return null;
+  const start = page.extract.search(/^==/m);
+  if(start < 0) return null;
+  const lines = [];
+  let skip = 0;
+  for(let line of page.extract.slice(start).split('\n')){
+    line = line.trim();
+    const h = line.match(/^(={2,6})\s*(.*?)\s*=+$/);
+    if(h){ if(!skip || h[1].length <= skip) skip = BAD_SECTION.test(h[2]) ? h[1].length : 0; continue; }
+    if(skip) continue;
+    line = line.replace(/^[•*\-–—\s]+/,'').replace(/^["“]+|["”]+$/g,'').trim();
+    if(line.length < 35 || line.length > max) continue;
+    if(NOISE.test(line) || !/[.!?…'’]$/.test(line) || !/\b(the|and|is|of|to|not|you|are|we|it)\b/i.test(line)) continue;
+    lines.push(line);
   }
-  if(quoteIndex >= qs.length) quoteIndex = 0;
-  txt.textContent = `"${qs[quoteIndex].text}"`;
-  auth.textContent = `— ${qs[quoteIndex].author}`;
+  if(!lines.length) return null;
+  return { text: lines[Math.floor(Math.random() * lines.length)], author: page.title.replace(/\s*\([^)]*\)\s*$/,'') };
 }
 
-async function fetchOnlineQuote(){
+async function fetchJSON(url, signal){
+  const c = new AbortController(), stop = () => c.abort();
+  const to = setTimeout(stop, 4000);
+  signal.addEventListener('abort', stop);
   try{
-    const src = config.widgets.quote.source || 'quotable';
-    let url;
-    if(src === 'custom'){
-      url = (config.widgets.quote.customUrl || '').trim();
-      if(!url) throw new Error('No custom URL');
-    }else{
-      url = QUOTE_SOURCES[src];
-      if(!url) throw new Error('Unknown source');
-    }
-    const controller = new AbortController();
-    const to = setTimeout(() => controller.abort(), 5000);
-    const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
-    clearTimeout(to);
+    if(signal.aborted) stop();
+    const res = await fetch(url, { signal: c.signal, cache: 'no-store' });
     if(!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    return parseQuoteResponse(src, data);
-  }catch(e){
-    console.warn('Quote fetch failed:', e.message);
-    return null;
-  }
+    return await res.json();
+  }finally{ clearTimeout(to); signal.removeEventListener('abort', stop); }
 }
-function parseQuoteResponse(src, data){
-  if(!data) return null;
-  const q = Array.isArray(data) ? data[0] : data;
-  if(src === 'quotable'){
-    if(q && typeof q === 'object'){
-      const text = q.content || q.text || q.quote;
-      const author = q.author || q.a || 'Unknown';
-      if(text) return { text, author };
+
+async function fetchFromSource(src, signal){
+  const max = config.widgets.quote.maxLength;
+  let q;
+  if(src === 'wikiquote') q = parseWikiquote(await fetchJSON(WIKI_URL, signal), max);
+  else{
+    let url = src === 'custom' ? (config.widgets.quote.customUrl || '').trim() : QUOTE_SOURCES[src];
+    if(!url) throw new Error(src === 'custom' ? 'No custom URL' : 'Unknown source');
+    if(src === 'quoteslate') url += '?maxLength=' + max;
+    q = parseQuoteResponse(await fetchJSON(url, signal));
+  }
+  if(!q) throw new Error('No usable quote');
+  q = { text: String(q.text).trim(), author: String(q.author).trim(), online: true };
+  if(q.text.length > max) throw new Error('Quote is over the max length');
+  return q;
+}
+
+// Chosen source, then QuoteSlate. null means "use the local list".
+async function getOnlineQuote(signal){
+  const src = config.widgets.quote.source;
+  for(const s of new Set([src, 'quoteslate'])){
+    const tries = s === 'wikiquote' ? 5 : 2, deadline = Date.now() + 8000;
+    let repeat = null;
+    for(let i = 0; i < tries && Date.now() < deadline; i++){
+      try{
+        const q = await fetchFromSource(s, signal);
+        if(!isRepeat(q.author)) return q;
+        if(s !== 'wikiquote' && (s === 'custom' || q.author !== curQuote?.author)) repeat = q; // small author pools stay usable
+      }catch(e){
+        if(signal.aborted) return null;
+        console.warn('Quote fetch (' + s + '):', e.message);
+      }
     }
+    if(repeat) return repeat;
   }
-  if(src === 'zenquotes'){
-    if(q && typeof q === 'object'){
-      const text = q.q || q.quote || q.text || q.content;
-      const author = q.a || q.author || 'Unknown';
-      if(text) return { text, author };
-    }
-  }
-  if(src === 'stoic'){
-    if(q && typeof q === 'object' && q.text){
-      return { text: q.text, author: q.author || 'Unknown' };
-    }
-  }
-  // Custom / fallback: try all common shapes
-  if(q && typeof q === 'object'){
-    const text = q.text || q.content || q.q || q.quote;
-    const author = q.author || q.a || 'Unknown';
-    if(text) return { text, author };
-  }
-  if(typeof data === 'string' && data.length > 0) return { text: data, author: 'Unknown' };
   return null;
 }
 
-async function nextQuote(){
-  if(quoteBusy) return;
-  quoteBusy = true;
-  const txt = $('#quoteText'), auth = $('#quoteAuthor');
-  if(!txt || !auth){ quoteBusy = false; return; }
-  try{
-    let newQuote = null;
-    if(config.widgets.quote.autoFetch){
-      newQuote = await fetchOnlineQuote();
+// One shared request: rapid taps reuse it, changed settings abort it.
+function prefetchQuote(){
+  if(!config.widgets.quote.autoFetch) return null;
+  const key = quoteKey();
+  if(quoteQueue?.key === key) return quoteQueue;
+  quoteQueue?.ctrl.abort();
+  const job = quoteQueue = { key, ctrl: new AbortController() };
+  job.promise = getOnlineQuote(job.ctrl.signal).then(q => {
+    if(q && quoteQueue === job) writeStore(NEXT_KEY, { key, q });
+    return q;
+  });
+  return job;
+}
+
+function pickLocalQuote(){
+  const all = config.quotes || [], w = config.widgets.quote;
+  if(!all.length) return { text:'Waste no more time arguing what a good man should be. Be one.', author:'Marcus Aurelius' };
+  let pool = all.filter(q => q.text.length <= w.maxLength);
+  if(!pool.length) pool = all;
+  if(!w.shuffle){
+    // Same author next in line: hold that quote for one turn instead of losing it
+    if(pool.includes(heldQuote) && heldQuote.author !== curQuote?.author){ const q = heldQuote; heldQuote = null; return q; }
+    for(let i = 0; i < all.length; i++){
+      quoteIndex = (quoteIndex + 1) % all.length;
+      const q = all[quoteIndex];
+      if(!pool.includes(q) || q.text === curQuote?.text) continue;
+      if(q.author === curQuote?.author && !heldQuote){ heldQuote = q; continue; }
+      return q;
     }
-    if(!newQuote){
-      const qs = config.quotes;
-      if(qs && qs.length > 0){
-        if(config.widgets.quote.shuffle && qs.length > 1){
-          let n;
-          do { n = Math.floor(Math.random() * qs.length); } while(n === quoteIndex);
-          quoteIndex = n;
-        }else{
-          quoteIndex = (quoteIndex + 1) % qs.length;
-        }
-        newQuote = qs[quoteIndex];
-      }
-    }
-    if(newQuote){
-      txt.classList.add('quote-fade');
-      auth.classList.add('quote-fade');
-      setTimeout(() => {
-        txt.textContent = `"${newQuote.text}"`;
-        auth.textContent = `— ${newQuote.author}`;
-        txt.classList.remove('quote-fade');
-        auth.classList.remove('quote-fade');
-        quoteBusy = false;
-      }, 250);
-    }else{
-      quoteBusy = false;
-    }
-  }catch(e){
-    console.warn('nextQuote failed', e);
-    quoteBusy = false;
   }
+  const fresh = pool.filter(q => !isRepeat(q.author));
+  const other = pool.filter(q => q.author !== curQuote?.author);
+  const list = fresh.length ? fresh : other.length ? other : pool;
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+function paintQuote(q){
+  const txt = $('#quoteText');
+  if(!txt) return;
+  txt.textContent = `"${q.text}"`;
+  $('#quoteAuthor').textContent = `— ${q.author}`;
+  const save = $('#quoteSave');
+  save.hidden = !q.online;
+  save.textContent = config.quotes.some(x => x.text === q.text) ? '★' : '☆';
+  fitQuote();
+}
+
+// Shrink, then clamp, so a long quote never pushes the author out of the widget
+function fitQuote(){
+  const box = $('#quoteInner'), txt = $('#quoteText');
+  if(!box || !txt) return;
+  let size = config.widgets.quote.fontSize;
+  txt.style.fontSize = size + 'px';
+  txt.style.webkitLineClamp = '';
+  if(!box.clientHeight) return;
+  while(size > 11 && box.scrollHeight > box.clientHeight) txt.style.fontSize = (--size) + 'px';
+  if(box.scrollHeight > box.clientHeight) txt.style.webkitLineClamp = Math.max(1, Math.floor((box.clientHeight - 32) / (size * 1.45)));
+}
+
+function renderQuote(){
+  if(curQuote && !curQuote.online && !config.quotes.some(q => q.text === curQuote.text)) curQuote = null;
+  if(curQuote) return paintQuote(curQuote);
+  const w = config.widgets.quote;
+  const saved = w.autoFetch ? readStore(NEXT_KEY) : null;
+  const cached = saved?.key === quoteKey() ? saved.q : null;
+  curQuote = cached || pickLocalQuote();
+  rememberAuthor(curQuote.author);
+  paintQuote(curQuote);
+  if(cached) writeStore(NEXT_KEY, null);
+  if(!w.autoFetch || !w.enabled) return;
+  const job = prefetchQuote(), seq = quoteSeq;
+  // Cold start: swap only if an online quote arrives, so offline shows no flicker
+  if(!cached) job.promise.then(q => { if(q && seq === quoteSeq) nextQuote(); });
+}
+
+async function copyQuote(){
+  if(!curQuote) return;
+  const str = `"${curQuote.text}" — ${curQuote.author}`;
+  try{ await navigator.clipboard.writeText(str); }
+  catch(e){
+    const ta = document.createElement('textarea');
+    ta.value = str;
+    ta.style.cssText = 'position:fixed;opacity:0;user-select:text;-webkit-user-select:text';
+    document.body.appendChild(ta);
+    ta.select(); ta.setSelectionRange(0, str.length);
+    const ok = document.execCommand('copy');
+    ta.remove();
+    if(!ok) return toast('Copy failed');
+  }
+  toast('Copied!');
+}
+
+function saveCurrentQuote(){
+  if(!curQuote) return;
+  if(config.quotes.some(x => x.text === curQuote.text)) return toast('Already saved');
+  config.quotes.push({ text: curQuote.text, author: curQuote.author });
+  saveConfig(); renderQuotesManager(); paintQuote(curQuote);
+  toast('Saved to your list');
+}
+
+function parseQuoteResponse(data){
+  const q = Array.isArray(data) ? data[0] : data;
+  if(typeof q === 'string') return q ? { text: q, author: 'Unknown' } : null;
+  const text = q?.quote || q?.text || q?.content || q?.q;
+  return text ? { text, author: q.author || q.a || 'Unknown' } : null;
+}
+
+async function nextQuote(){
+  const seq = ++quoteSeq;
+  let q = null;
+  if(config.widgets.quote.autoFetch){
+    const job = prefetchQuote();
+    $('#quoteText')?.classList.add('quote-wait');
+    q = await job.promise;
+    if(seq !== quoteSeq) return; // a newer tap owns the display
+    if(quoteQueue === job){ quoteQueue = null; writeStore(NEXT_KEY, null); }
+  }
+  $('#quoteText')?.classList.remove('quote-wait');
+  curQuote = q || pickLocalQuote();
+  rememberAuthor(curQuote.author);
+  const fade = on => ['#quoteText','#quoteAuthor'].forEach(id => $(id)?.classList.toggle('quote-fade', on));
+  clearTimeout(fadeTimer);
+  fade(true);
+  fadeTimer = setTimeout(() => { paintQuote(curQuote); fade(false); }, 250);
+  prefetchQuote();
 }
 
 function startQuoteTimer(){
   if(quoteTimer) clearInterval(quoteTimer);
   if(!config.widgets.quote.enabled || !config.widgets.quote.autoRotate) return;
   quoteTimer = setInterval(() => {
-    if(!$('#settingsDrawer').classList.contains('open')) nextQuote();
+    if(!document.hidden && !$('#settingsDrawer').classList.contains('open')) nextQuote();
   }, (config.widgets.quote.interval || 15) * 1000);
 }
 
@@ -1168,17 +1282,25 @@ function buildWidgetToggles(){
       saveConfig();
       ensureWidgetLayout(key);
       applyWidgetLayout();
+      applyWidgetStyles(key);
       if(key === 'quote') startQuoteTimer();
-      if(key === 'notes') populateNotes();
-      if(key === 'todo') populateTodo();
-      if(key === 'html') populateHtml();
-      if(key === 'greeting') updateGreeting();
-      if(key === 'worldclock') renderWorldClock();
-      if(key === 'battery') populateBattery();
-      if(key === 'countdown') populateCountdown();
-      if(key === 'photo') populatePhoto();
     });
   });
+}
+
+// Downscale before storing: a phone photo can overflow localStorage and then nothing saves
+function readImage(file, max, done){
+  if(file.size < 700000){ const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(file); return; }
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    URL.revokeObjectURL(url);
+    const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    done(c.toDataURL('image/jpeg', .82));
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('Could not read that image'); };
+  img.src = url;
 }
 
 function bindRange(id, valId, path, decimals, cb){
@@ -1244,9 +1366,7 @@ function bindAllSettings(){
   $('#bgUpload').addEventListener('change', e => {
     const file = e.target.files[0];
     if(!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => { config.background.image = ev.target.result; saveConfig(); applyBackground(); toast('Wallpaper updated'); };
-    reader.readAsDataURL(file);
+    readImage(file, 2400, data => { config.background.image = data; saveConfig(); applyBackground(); toast('Wallpaper updated'); });
     e.target.value = '';
   });
   $('#bgRemove').addEventListener('click', () => { config.background.image = null; saveConfig(); applyBackground(); toast('Wallpaper removed'); });
@@ -1295,29 +1415,36 @@ function bindAllSettings(){
   bindRange('#bmFontSize','#bmFontSizeVal','widgets.bookmarks.fontSize',0, () => applyWidgetStyles('bookmarks'));
 
   /* ---- Quote auto-fetch bindings ---- */
-  bindCheckbox('#quoteAutoFetch','widgets.quote.autoFetch', () => {
+  const sourceChanged = () => {
+    testCtrl?.abort();
     updateQuoteSourceUI();
     $('#quoteTestResult').textContent = '';
-  });
-  bindSelect('#quoteSource','widgets.quote.source', () => {
-    updateQuoteSourceUI();
-    $('#quoteTestResult').textContent = '';
-  });
+    if(config.widgets.quote.autoFetch) nextQuote();
+  };
+  bindCheckbox('#quoteAutoFetch','widgets.quote.autoFetch', sourceChanged);
+  bindSelect('#quoteSource','widgets.quote.source', sourceChanged);
+  bindRange('#quoteMaxLen','#quoteMaxLenVal','widgets.quote.maxLength',0, () => {});
   bindText('#quoteCustomUrl','widgets.quote.customUrl', () => {
     $('#quoteTestResult').textContent = '';
   });
   $('#quoteTestBtn').addEventListener('click', async () => {
-    const res = $('#quoteTestResult');
-    res.textContent = 'Fetching…';
+    testCtrl?.abort();
+    const ctrl = testCtrl = new AbortController();
+    const res = $('#quoteTestResult'), src = config.widgets.quote.source;
+    res.textContent = '⏳ Fetching…';
     res.style.color = '#aaa';
-    const q = await fetchOnlineQuote();
-    if(q){
-      res.textContent = '✓ ' + q.text.slice(0, 40) + (q.text.length > 40 ? '…' : '') + ' — ' + q.author;
-      res.style.color = '#7dff7d';
-    }else{
-      res.textContent = '✗ Failed (CORS or network)';
-      res.style.color = '#ff8080';
+    let err;
+    for(let i = 0; i < (src === 'wikiquote' ? 5 : 1); i++){
+      try{
+        const q = await fetchFromSource(src, ctrl.signal);
+        if(ctrl.signal.aborted) return;
+        res.textContent = `✓ "${q.text}" — ${q.author}`;
+        res.style.color = '#7dff7d';
+        return;
+      }catch(e){ err = e; if(ctrl.signal.aborted) return; }
     }
+    res.textContent = '✗ Failed: ' + (err.name === 'AbortError' ? 'timed out' : err.message);
+    res.style.color = '#ff8080';
   });
   /* ---- end quote auto-fetch ---- */
 
@@ -1359,8 +1486,8 @@ function bindAllSettings(){
   });
   bindRange('#wcFontSize','#wcFontSizeVal','widgets.worldclock.fontSize',0, () => applyWidgetStyles('worldclock'));
 
-  bindCheckbox('#batShowPercent','widgets.battery.showPercent', () => populateBattery());
-  bindCheckbox('#batShowCharging','widgets.battery.showCharging', () => populateBattery());
+  bindCheckbox('#batShowPercent','widgets.battery.showPercent', () => updateBattery());
+  bindCheckbox('#batShowCharging','widgets.battery.showCharging', () => updateBattery());
   bindRange('#batFontSize','#batFontSizeVal','widgets.battery.fontSize',0, () => applyWidgetStyles('battery'));
 
   $('#cdTarget').value = config.widgets.countdown.target || '';
@@ -1371,9 +1498,7 @@ function bindAllSettings(){
   $('#photoUpload').addEventListener('change', e => {
     const file = e.target.files[0];
     if(!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => { config.widgets.photo.image = ev.target.result; $('#photoUrl').value = ''; saveConfig(); populatePhoto(); toast('Photo updated'); };
-    reader.readAsDataURL(file);
+    readImage(file, 1200, data => { config.widgets.photo.image = data; $('#photoUrl').value = ''; saveConfig(); populatePhoto(); toast('Photo updated'); });
     e.target.value = '';
   });
   $('#photoRemove').addEventListener('click', () => { config.widgets.photo.image = ''; $('#photoUrl').value = ''; saveConfig(); populatePhoto(); toast('Photo removed'); });
@@ -1392,7 +1517,7 @@ function bindAllSettings(){
     a.href = URL.createObjectURL(blob);
     a.download = 'startpage-backup.json';
     a.click();
-    URL.revokeObjectURL(a.href);
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     toast('Exported JSON');
   });
   $('#importBtn').addEventListener('click', () => $('#importFile').click());
@@ -1405,7 +1530,7 @@ function bindAllSettings(){
         const imported = JSON.parse(ev.target.result);
         if(!imported || typeof imported !== 'object') throw new Error('bad');
         config = structuredClone(DEFAULT_CONFIG);
-        deepMerge(config, imported);
+        deepMerge(config, imported); migrate(config);
         saveConfig(); rebuildUI();
         toast('Settings imported');
         closeDrawer();
@@ -1573,7 +1698,9 @@ function syncSettingsUI(){
   renderBookmarksManager();
 
   $('#quoteAutoFetch').checked = !!config.widgets.quote.autoFetch;
-  $('#quoteSource').value = config.widgets.quote.source || 'quotable';
+  $('#quoteSource').value = config.widgets.quote.source || 'wikiquote';
+  $('#quoteMaxLen').value = config.widgets.quote.maxLength;
+  $('#quoteMaxLenVal').textContent = config.widgets.quote.maxLength;
   $('#quoteCustomUrl').value = config.widgets.quote.customUrl || '';
   updateQuoteSourceUI();
   $('#quoteTestResult').textContent = '';
@@ -1643,13 +1770,11 @@ function init(){
   bindAllSettings();
   syncSettingsUI();
 
-  updateClock(); updateDate();
-  if(clockTimer) clearInterval(clockTimer);
-  clockTimer = setInterval(() => { updateClock(); updateDate(); updateGreeting(); }, 1000);
-
-  if(worldClockTimer) clearInterval(worldClockTimer);
-  worldClockTimer = setInterval(renderWorldClock, 30000);
-
+  tick();
+  setInterval(tick, 1000);
+  document.addEventListener('visibilitychange', tick);
+  navigator.getBattery?.().then(b => { battery = b; b.onlevelchange = b.onchargingchange = updateBattery; updateBattery(); }).catch(() => {});
+  $('#canvas').addEventListener('pointerdown', e => { if(e.target.id === 'canvas') exitEditMode(); });
   startQuoteTimer();
 
   $('#gearBtn').addEventListener('click', openDrawer);
@@ -1660,11 +1785,11 @@ function init(){
   let resizeTimer;
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => { applyWidgetLayout(); updateClock(); updateDate(); }, 120);
+    resizeTimer = setTimeout(() => { applyWidgetLayout(); fitQuote(); }, 120);
   });
 
   document.addEventListener('dblclick', e => e.preventDefault(), {passive:false});
-  window.addEventListener('beforeunload', () => {
+  window.addEventListener('pagehide', () => {
     try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); }catch(e){}
   });
 }
